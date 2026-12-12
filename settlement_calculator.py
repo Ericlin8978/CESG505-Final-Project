@@ -1,4 +1,4 @@
-"""Midpoint integration of Homework 2 OC/NC compression, SI units."""
+"""Use site model to calculate the settlement, total stress, effective stress, and pore pressure for each layer."""
 from math import isclose, log10
 import numpy as np
 from site_model import SiteModel, sample_data
@@ -59,9 +59,47 @@ def test():
         assert isclose(total,17.3303*25.4,abs_tol=.002)
         assert len(c.results[1]['sub_layers'])==7
         assert isclose(c.results[1]['oc_m']+c.results[1]['nc_m'],total/1000)
-        print(f'PASS Homework 2 SI regression: {total:.4f} mm (7 clay sublayers)')
+        print(f'PASS test: {total:.4f} mm (7 clay sublayers)')
     finally:
         SoilLayer.GAMMA_W,SiteModel.GAMMA_W=old_s,old_m
     print('PASS settlement_calculator: zero load, refinement, original Homework 2 regression')
 
-if __name__=='__main__': test()
+def test_sand_settlement():
+
+    data = sample_data()
+
+    # Exclude settlement of the first
+    # and third soil layers
+    for i in (0, 2):
+        data['layers'][i]['Cc'] = 0.0
+        data['layers'][i]['Cr'] = 0.0
+        data['layers'][i]['delta_p'] = 0.0
+
+    model = SiteModel.from_data(data)
+
+    calculator = SettlementCalculator(model)
+
+    total = calculator.calculate_total_settlement()
+
+    results = calculator.get_results()
+
+    # Sand settlement
+    assert results[0]['settlement_m'] == 0.0
+
+    # Clay settlement
+    assert results[1]['settlement_m'] > 0.0
+
+    # Dense sand settlement
+    assert results[2]['settlement_m'] == 0.0
+
+    # Total settlement equals clay settlement
+    assert isclose(
+        total,
+        results[1]['settlement_m']
+    )
+
+    print("PASS sand settlement exclusion")
+
+if __name__=='__main__':
+    test()
+    test_sand_settlement()

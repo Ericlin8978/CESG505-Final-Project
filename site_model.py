@@ -101,9 +101,9 @@ class SiteModel:
 
 def sample_data():
     return {'gwt':2.,'building':{'length':10.,'width':8.,'weight':8000.},
-            'layers':[dict(name='Sand',thickness=3.,Gs=2.65,e0=.65,Cc=.06,Cr=.01,delta_p=15.),
+            'layers':[dict(name='Sand',thickness=3.,Gs=2.65,e0=.65,Cc=0.0,Cr=0.0,delta_p=0.0),
                       dict(name='Clay',thickness=4.,Gs=2.7,e0=1.54,Cc=.75,Cr=.05,delta_p=9.57605),
-                      dict(name='Dense sand',thickness=3.,Gs=2.65,e0=.45,Cc=.03,Cr=.005,delta_p=40.)]}
+                      dict(name='Dense sand',thickness=3.,Gs=2.65,e0=.45,Cc=0.0,Cr=0.0,delta_p=0.0)]}
 
 
 def test():
