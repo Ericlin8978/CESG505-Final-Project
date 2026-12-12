@@ -30,8 +30,11 @@ class InputWidget(QFrame):
         self.TW_layers.setHorizontalHeaderLabels(['Name','H (m)','Gs','e0','Cc','Cr','Δp (kPa)'])
         self.TW_layers.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.TW_layers.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.TW_layers.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.TW_layers.setMinimumWidth(350)
+        header = self.TW_layers.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)  # number columns fit their values
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)  # Name column fills the extra space
+        header.setMinimumSectionSize(70)  # every column at least 70 pixels wide
+        self.TW_layers.setMinimumWidth(480)
         layout.addWidget(self.TW_layers,1)
         LB_units=QLabel('Unit weights (kN/m³) are calculated from Gs and e0; dry above GWT, saturated below.'); LB_units.setWordWrap(True); layout.addWidget(LB_units)
         LB_method=QLabel('Final consolidation: Δp = preconsolidation stress minus initial effective stress (kPa). Set Cc = Cr = 0 for a noncompressible layer.'); LB_method.setWordWrap(True); layout.addWidget(LB_method)

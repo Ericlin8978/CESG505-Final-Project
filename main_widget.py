@@ -20,8 +20,8 @@ class MainWidget(QFrame):
         layout=QHBoxLayout(self)
         self.input_widget=InputWidget(self)
         self.plotter=Plotter(self)
-        layout.addWidget(self.input_widget,1)
-        layout.addWidget(self.plotter,2)
+        layout.addWidget(self.input_widget,2)
+        layout.addWidget(self.plotter,3)
 
     def connect_signals(self):
         self.input_widget.apply_requested.connect(self.on_apply_clicked)
