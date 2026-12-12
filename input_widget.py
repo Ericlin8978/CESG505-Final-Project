@@ -1,8 +1,69 @@
 """Editable input table and custom signal; no dependency on sibling widgets."""
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import (QFrame,QVBoxLayout,QGridLayout,QHBoxLayout,QLabel,
     QLineEdit,QPushButton,QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView,QComboBox)
 from site_model import sample_data
+
+
+class SoilLayerTable(QTableWidget):
+    """Move entire rows, never individual cells or overwrite a target row."""
+    rows_reordered = pyqtSignal()
+
+    def __init__(self, rows, columns, parent=None):
+        super().__init__(rows, columns, parent)
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDragDropOverwriteMode(False)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.setSortingEnabled(False)
+
+    def move_row(self, old_index, new_index):
+        n = self.rowCount()
+        if not 0 <= old_index < n or not 0 <= new_index < n:
+            raise IndexError('Layer row index out of range')
+        if old_index == new_index:
+            return
+        # Take ownership of all cells before removing the original row.
+        previous = self.blockSignals(True)
+        try:
+            items = [self.takeItem(old_index, j)
+                     for j in range(self.columnCount())]
+            self.removeRow(old_index)
+            self.insertRow(new_index)
+            for j, item in enumerate(items):
+                if item is not None:
+                    self.setItem(new_index, j, item)
+            self.selectRow(new_index)
+        finally:
+            self.blockSignals(previous)
+        self.rows_reordered.emit()
+
+    def dropEvent(self, event):
+        if event.source() is not self:
+            event.ignore()
+            return
+        selected = self.selectionModel().selectedRows()
+        if len(selected) != 1:
+            event.ignore()
+            return
+        old = selected[0].row()
+        pos = event.position().toPoint()
+        target = self.indexAt(pos)
+        if target.isValid():
+            row = target.row()
+            rect = self.visualRect(target)
+            insertion = row + int(pos.y() >= rect.center().y())
+        else:
+            insertion = self.rowCount()
+        # Insertion is measured before removing the source row.
+        new = insertion - int(insertion > old)
+        self.move_row(old, new)
+        # Do not call the default drop handler: it could move cells again.
+        # Ignore the native move result to prevent Qt source-side deletion.
+        event.ignore()
 
 
 class InputWidget(QFrame):
@@ -25,19 +86,16 @@ class InputWidget(QFrame):
         for i,(label,w) in enumerate(zip(labels,[self.LE_length,self.LE_width,self.LE_weight,self.LE_gwt])):
             grid.addWidget(label,i,0); grid.addWidget(w,i,1)
         layout.addLayout(grid)
-        LB_layers=QLabel('Soil layers (top to bottom)'); layout.addWidget(LB_layers)
-        self.TW_layers=QTableWidget(0,7)
+        LB_layers=QLabel('Soil layers (top to bottom; drag rows to reorder)'); layout.addWidget(LB_layers)
+        self.TW_layers=SoilLayerTable(0,7)
         self.TW_layers.setHorizontalHeaderLabels(['Name','H (m)','Gs','e0','Cc','Cr','Δp (kPa)'])
         self.TW_layers.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.TW_layers.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        header = self.TW_layers.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)  # number columns fit their values
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)  # Name column fills the extra space
-        header.setMinimumSectionSize(70)  # every column at least 70 pixels wide
-        self.TW_layers.setMinimumWidth(480)
+        self.TW_layers.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.TW_layers.setMinimumWidth(350)
         layout.addWidget(self.TW_layers,1)
         LB_units=QLabel('Unit weights (kN/m³) are calculated from Gs and e0; dry above GWT, saturated below.'); LB_units.setWordWrap(True); layout.addWidget(LB_units)
-        LB_method=QLabel('Final consolidation: Δp = preconsolidation stress minus initial effective stress (kPa). Set Cc = Cr = 0 for a noncompressible layer.'); LB_method.setWordWrap(True); layout.addWidget(LB_method)
+        LB_method=QLabel('Final consolidation: Δp = preconsolidation stress minus initial effective stress (kPa). Set Cc = Cr = 0 to exclude settlement in a layer (e.g. sand in this model).'); LB_method.setWordWrap(True); layout.addWidget(LB_method)
         buttons=QHBoxLayout()
         self.PB_add_layer=QPushButton('+ Add layer'); self.PB_remove_layer=QPushButton('Remove selected')
         buttons.addWidget(self.PB_add_layer); buttons.addWidget(self.PB_remove_layer); layout.addLayout(buttons)
@@ -49,6 +107,7 @@ class InputWidget(QFrame):
         self.PB_remove_layer.clicked.connect(self.on_remove_layer)
         self.PB_apply.clicked.connect(self.on_apply_clicked)
         self.TW_layers.itemChanged.connect(self.mark_dirty)
+        self.TW_layers.rows_reordered.connect(self.mark_dirty)
         for w in (self.LE_length,self.LE_width,self.LE_weight,self.LE_gwt):
             w.textEdited.connect(self.mark_dirty)
 
@@ -108,6 +167,34 @@ def test():
     assert w.get_data()['layers'][0]['Cc']==.75
     w.PB_apply.click(); assert calls==[True]
     print('PASS input_widget: defaults, add, remove middle, data dictionary, custom signal')
+    w.set_data(sample_data())
+    w.PB_add_layer.click()
+    before = w.get_data()
+    table = w.TW_layers
+    w.LB_status.setText('Ready')
+    table.move_row(3, 1)
+    expected = [before['layers'][i] for i in (0, 3, 1, 2)]
+    assert w.get_data()['layers'] == expected
+    assert w.get_data()['building'] == before['building']
+    assert w.get_data()['gwt'] == before['gwt']
+    assert table.currentRow() == 1
+    assert 'Inputs changed' in w.LB_status.text()
+    assert calls == [True]  # Reordering must not trigger Apply.
+    table.move_row(1, 3)
+    assert w.get_data() == before
+    table.move_row(0, 0)
+    assert w.get_data() == before
+    for old, new in [(-1, 0), (0, 4)]:
+        try:
+            table.move_row(old, new)
+        except IndexError:
+            assert w.get_data() == before
+        else:
+            raise AssertionError('Invalid row index accepted')
+    table.move_row(3, 1)
+    w.PB_apply.click()
+    assert calls == [True, True]
+    print('PASS soil layer reordering: complete rows, both directions, dirty status, Apply')
     finish(app,w)
 
 
