@@ -133,7 +133,75 @@ def test():
     else:
         raise AssertionError('Empty stack accepted')
     print('PASS site_model: hand calculations, water table inside/above/below stack, add/remove, stress identity')
+def test_move_layer():
 
+    layer1 = SoilLayer(
+        "Sand", 3, 2.65, 0.65, 0.06, 0.01, 15
+    )
+
+    layer2 = SoilLayer(
+        "Clay", 4, 2.7, 1.54, 0.75, 0.05, 10
+    )
+
+    layer3 = SoilLayer(
+        "Dense Sand", 3, 2.65, 0.45, 0.03, 0.005, 40
+    )
+
+    layer4 = SoilLayer(
+        "Soft Clay", 2, 2.7, 1.8, 0.8, 0.08, 10
+    )
+
+    site = SiteModel(
+        layers=[layer1, layer2, layer3, layer4],
+        gwt=2.0
+    )
+
+    # Test 1: Move upward
+    site.move_layer(3, 1)
+
+    assert site.layers == [
+        layer1, layer4, layer2, layer3
+    ]
+
+    # Test 2: Move downward
+    site.move_layer(1, 3)
+
+    assert site.layers == [
+        layer1, layer2, layer3, layer4
+    ]
+
+    # Test 3: Move to the same position
+    site.move_layer(1, 1)
+
+    assert site.layers == [
+        layer1, layer2, layer3, layer4
+    ]
+
+    # Test 4: Number of layers
+    assert len(site.layers) == 4
+
+    # Test 5: Total thickness
+    assert sum(l.thickness for l in site.layers) == 12
+
+    # Test 6: Groundwater table
+    assert site.gwt == 2.0
+
+    # Test 7: Invalid indices
+    before = site.layers.copy()
+
+    for old, new in [(-1, 0), (0, -1), (4, 0), (0, 4)]:
+
+        try:
+            site.move_layer(old, new)
+
+        except IndexError:
+            assert site.layers == before
+
+        else:
+            raise AssertionError("Invalid index accepted")
+
+    print("PASS move_layer")
 
 if __name__ == '__main__':
     test()
+    test_move_layer()

@@ -57,7 +57,6 @@ def test():
     assert load.get_additional_stress(20) < load.get_additional_stress(2)
     assert BuildingLoad(8,10,8000).get_additional_stress(5) == load.get_additional_stress(5)
     assert BuildingLoad(10,8,0).get_additional_stress(5) == 0
-    print('PASS building_load: area, pressure, surface, independent numerical integration (5 depths), symmetry, zero load')
 
     # Test building height
     assert isclose(load.get_height(), 9.0)
@@ -66,6 +65,9 @@ def test():
     assert isclose(
         BuildingLoad(20, 10, 8000).get_height(), 15.0
     )
+
+    print(
+        'PASS building_load: area, pressure, surface, independent numerical integration (5 depths), symmetry, zero load, height')
 
 
 if __name__ == '__main__':
