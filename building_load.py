@@ -1,4 +1,4 @@
-"""Uniform rectangular surface load, stress below the center (elastic half-space)."""
+"""Uniform rectangular surface load (add different shape in the future maybe...)."""
 from math import atan2, hypot, isfinite, pi, isclose
 
 
@@ -16,6 +16,9 @@ class BuildingLoad:
 
     def get_area(self):
         return self.length * self.width
+
+    def get_height(self):
+        return (self.length + self.width) / 2
 
     def get_pressure(self):
         return self.weight / self.get_area()
@@ -55,6 +58,14 @@ def test():
     assert BuildingLoad(8,10,8000).get_additional_stress(5) == load.get_additional_stress(5)
     assert BuildingLoad(10,8,0).get_additional_stress(5) == 0
     print('PASS building_load: area, pressure, surface, independent numerical integration (5 depths), symmetry, zero load')
+
+    # Test building height
+    assert isclose(load.get_height(), 9.0)
+
+    # Test height with different dimensions
+    assert isclose(
+        BuildingLoad(20, 10, 8000).get_height(), 15.0
+    )
 
 
 if __name__ == '__main__':

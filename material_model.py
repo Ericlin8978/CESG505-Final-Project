@@ -1,5 +1,7 @@
-"""CESG 561 Homework 2 stress-strain relationship, SI stress inputs."""
+"""Define the method to calculate the NC or OC strain, so this will use the parameters of soil layer"""
 from math import isfinite, isclose
+#this import is for test
+from soil_layer import *
 
 class MaterialModel:
     def __init__(self, params):
@@ -16,7 +18,6 @@ class MaterialModel:
 
 
 class ConsolidationMaterial(MaterialModel):
-    """Homework 2 logarithmic OC/NC compression; consistent stress units."""
     def set_parameters(self, params):
         cc, cr, e0, dp = (float(params[k]) for k in ('Cc','Cr','e0','delta_p'))
         if not all(isfinite(x) and x >= 0 for x in (cc,cr,e0,dp)) or cr > cc:
@@ -49,6 +50,12 @@ def test_consolidation():
     assert m.get_strain(0,400)==0
     assert m.strain_components(400,200)[1]==0
     print('PASS consolidation material: Cr only, Cr + Cc, threshold, zero load')
+    s1 = SoilLayer("Sand", 3, 2.65, 0.65, 0.06, 0.01, 15)
+
+    s2 = SoilLayer("Clay", 4, 2.70, 1.54, 0.75, 0.05, 9.576)
+
+    print(s1.material.get_parameters())
+    print(s2.material.get_parameters())
 
 if __name__ == '__main__':
     test_consolidation()

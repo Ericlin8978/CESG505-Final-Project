@@ -1,4 +1,4 @@
-"""Layer stack and initial geostatic stress, with hydrostatic groundwater."""
+"""Combine the soil layer model, and calculate the soil stress(total stress, effective stress, and pore pressure."""
 from math import isfinite, isclose
 import numpy as np
 from soil_layer import SoilLayer
@@ -29,6 +29,20 @@ class SiteModel:
         if not 0 <= index < len(self.layers):
             raise IndexError('Layer index out of range')
         return self.layers.pop(index)
+
+    def move_layer(self, old_index, new_index):
+
+        n = len(self.layers)
+
+        if not 0 <= old_index < n:
+            raise IndexError("Old layer index out of range")
+
+        if not 0 <= new_index < n:
+            raise IndexError("New layer index out of range")
+
+        layer = self.layers.pop(old_index)
+
+        self.layers.insert(new_index, layer)
 
     def get_layers(self):
         return self.layers.copy()
