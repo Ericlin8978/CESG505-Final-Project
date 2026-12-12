@@ -1,4 +1,4 @@
-"""Soil layer with phase-relation inputs from CESG 561 Homework 2 (SI)."""
+"""Soil layer definition about parameters."""
 from math import isfinite, isclose
 from material_model import ConsolidationMaterial
 
