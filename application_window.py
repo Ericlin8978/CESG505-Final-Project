@@ -1,8 +1,11 @@
 """Application shell with independent site tabs and per-site exports."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget, QPushButton, QInputDialog
+from PyQt6.QtWidgets import QMainWindow, QMessageBox, QTabWidget, QPushButton, QInputDialog, QDialog, QTextBrowser, QVBoxLayout, QDialogButtonBox
 from main_widget import MainWidget
 import re
+
+
+EQUATIONS_HTML = '<html><head><style>body {font-family: Arial; font-size: 11pt; color: #ffffff; background-color: #000000;} h1 {color:#ffffff;} h2 {color:#ffffff; margin-top:22px;} p.eq {background-color:#000000; color:#ffffff; font-family: \'Cambria Math\', \'DejaVu Sans\'; font-size:13pt; padding:8px;} p {margin:8px 0;} </style></head><body>\n<h1>Engineering Equations</h1><p>CESG 505 | Geotechnical Site Model</p><p>SI units: length (m), weight (kN), unit weight (kN/m³), stress (kPa), settlement (mm). Depth z is positive downward from the ground surface.</p>\n<h2>1. Soil phase relations</h2><p class="eq">γ<sub>w</sub> = 9.81 kN/m³<br>γ<sub>d</sub> = G<sub>s</sub>γ<sub>w</sub> / (1 + e<sub>0</sub>)<br>γ<sub>sat</sub> = γ<sub>w</sub>(G<sub>s</sub> + e<sub>0</sub>) / (1 + e<sub>0</sub>)<br>γ<sub>b</sub> = γ<sub>sat</sub> − γ<sub>w</sub></p><p>G<sub>s</sub>: specific gravity of solids; e<sub>0</sub>: initial void ratio; γ<sub>d</sub>, γ<sub>sat</sub>, γ<sub>b</sub>: dry, saturated and buoyant unit weights. The model assumes dry soil above the water table and saturated soil below it.</p><p><i>Source module: soil_layer.py; CESG 561 Homework 2.</i></p>\n<h2>2. Building load and display geometry</h2><p class="eq">A = LB<br>q = W / A = W / (LB)<br>H<sub>building</sub> = (L + B) / 2</p><p>L, B: building plan length and width (m); W: total building weight (kN); A: loaded area (m²); q: uniform surface pressure (kPa). The derived building height is for visualization only and does not affect stress or settlement. The 3D soil block has display dimensions 2L × 2B.</p><p><i>Source module: building_load.py; project visualization convention.</i></p>\n<h2>3. Initial vertical stresses and groundwater</h2><p class="eq">H<sub>site</sub> = Σ H<sub>i</sub><br>σ<sub>v0</sub>(z) = Σ [γ<sub>d,i</sub> h<sub>d,i</sub>(z) + γ<sub>sat,i</sub> h<sub>sat,i</sub>(z)]<br>u<sub>0</sub>(z) = γ<sub>w</sub> max(0, z − z<sub>GWT</sub>)<br>σ′<sub>v0</sub>(z) = σ<sub>v0</sub>(z) − u<sub>0</sub>(z)</p><p>H<sub>i</sub>: layer thickness; h<sub>d,i</sub> and h<sub>sat,i</sub>: dry and saturated portions of layer i above the evaluation depth z; z<sub>GWT</sub>: groundwater depth; σ<sub>v0</sub>: initial total vertical stress; u<sub>0</sub>: hydrostatic pore pressure; σ′<sub>v0</sub>: initial effective vertical stress.</p><p><i>Source module: site_model.py.</i></p>\n<h2>4. Additional vertical stress under the load center</h2><p class="eq">a = L / 2, &nbsp; b = B / 2, &nbsp; R = √(a² + b² + z²)<br><br>Δσ<sub>z</sub> = (2q / π) [ arctan(ab / (zR))<br> &nbsp; + (abz / R) (1 / (a² + z²) + 1 / (b² + z²)) ], &nbsp; z &gt; 0<br><br>Δσ<sub>z</sub>(0) = q</p><p>Uniform rectangular surface load on an elastic half-space; evaluated beneath the center by superposition of four equal corner rectangles. The code uses atan2 and scaled dimensions for numerical stability. Soil layering affects initial stress and compression but does not modify this elastic load-increment solution.</p><p><i>Source module: building_load.py.</i></p>\n<h2>5. Effective stress for ultimate consolidation</h2><p class="eq">σ′<sub>i</sub> = σ′<sub>v0</sub>(z)<br>σ′<sub>p</sub> = σ′<sub>i</sub> + Δp<br>σ′<sub>f</sub> = σ′<sub>i</sub> + Δσ<sub>z</sub></p><p>σ′<sub>i</sub>: initial effective stress; σ′<sub>p</sub>: preconsolidation stress; σ′<sub>f</sub>: final effective stress after excess pore pressure dissipation; Δp: input preconsolidation stress margin (kPa), not excess pore pressure.</p>\n<h2>6. OC/NC compression (base-10 logarithm)</h2><p><b>Case 1: σ′<sub>f</sub> ≤ σ′<sub>p</sub> (recompression only)</b></p><p class="eq">ε<sub>OC</sub> = [C<sub>r</sub> / (1 + e<sub>0</sub>)] log<sub>10</sub>(σ′<sub>f</sub> / σ′<sub>i</sub>)<br>ε<sub>NC</sub> = 0</p><p><b>Case 2: σ′<sub>f</sub> &gt; σ′<sub>p</sub> (recompression + virgin compression)</b></p><p class="eq">ε<sub>OC</sub> = [C<sub>r</sub> / (1 + e<sub>0</sub>)] log<sub>10</sub>(σ′<sub>p</sub> / σ′<sub>i</sub>)<br>ε<sub>NC</sub> = [C<sub>c</sub> / (1 + e<sub>0</sub>)] log<sub>10</sub>(σ′<sub>f</sub> / σ′<sub>p</sub>)<br>ε<sub>z</sub> = ε<sub>OC</sub> + ε<sub>NC</sub></p><p>C<sub>r</sub>: recompression index; C<sub>c</sub>: compression index; ε: dimensionless compressive strain. Model requires C<sub>c</sub> ≥ C<sub>r</sub> ≥ 0, e<sub>0</sub> ≥ 0, Δp ≥ 0, σ′<sub>i</sub> &gt; 0 and Δσ<sub>z</sub> ≥ 0.</p><p><i>Source module: material_model.py; CESG 561 Homework 2.</i></p>\n<h2>7. Sublayer integration and settlement</h2><p class="eq">Δz<sub>i</sub> = H<sub>i</sub> / n<br>z<sub>ij</sub> = z<sub>top,i</sub> + (j + 0.5) Δz<sub>i</sub>, &nbsp; j = 0, …, n − 1<br>S<sub>OC,ij</sub> = 1000 ε<sub>OC,ij</sub> Δz<sub>i</sub> (mm)<br>S<sub>NC,ij</sub> = 1000 ε<sub>NC,ij</sub> Δz<sub>i</sub> (mm)<br>S<sub>i</sub> = Σ<sub>j</sub> (S<sub>OC,ij</sub> + S<sub>NC,ij</sub>)<br>S<sub>primary</sub> = Σ<sub>i</sub> S<sub>i</sub> (mm)</p><p>n = 100 sublayers per soil layer by default. Stresses and strains are evaluated at sublayer midpoints. The calculator returns layer and total settlement in meters; the GUI converts to millimeters.</p><p><i>Source module: settlement_calculator.py; CESG 561 Homework 2 midpoint approach.</i></p>\n<h2>8. Model limitations</h2><p>Sand settlement is neglected in the default model by setting C<sub>c</sub> = C<sub>r</sub> = 0. This is an exclusion assumption, not a physical assertion that sand cannot settle. All layers still contribute to initial stresses. Nonzero compression indices will include that layer in the calculation.</p><p>Only ultimate primary consolidation is modeled. Immediate settlement, secondary compression, consolidation time, differential settlement and transient pore pressure are not calculated. The 3D view is a geometric visualization, not a 3D numerical stress analysis. Educational prototype, not a design-certified tool.</p></body></html>\n'
 
 
 class ApplicationWindow(QMainWindow):
@@ -37,6 +40,8 @@ class ApplicationWindow(QMainWindow):
         menu.addSeparator()
         self.A_exit = menu.addAction('Exit')
         help_menu = self.menuBar().addMenu('Help')
+        self.A_equation = help_menu.addAction('Equation')
+        self.A_equation.triggered.connect(self.show_equations)
         self.A_about = help_menu.addAction('About')
         self.A_add_site.triggered.connect(self.add_site)
         self.A_rename_site.triggered.connect(
@@ -112,6 +117,47 @@ class ApplicationWindow(QMainWindow):
             self.statusBar().showMessage(
                 f'{name} | Export uses this site\'s last applied model. '
                 'Sites are not saved automatically.')
+
+    def create_equation_dialog(self):
+        """Build a scrollable reference without modifying any site data."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle('Engineering Equations')
+        dialog.resize(850, 700)
+        dialog.setStyleSheet("""
+            QDialog, QTextBrowser, QWidget {
+                background-color: #000000;
+                color: #ffffff;
+            }
+            QTextBrowser { border: 1px solid #555555; }
+            QPushButton {
+                background-color: #000000;
+                color: #ffffff;
+                border: 1px solid #777777;
+                padding: 6px 18px;
+            }
+            QPushButton:hover { border-color: #ffffff; }
+            QPushButton:pressed { background-color: #222222; }
+            QScrollBar:vertical { background: #000000; width: 12px; }
+            QScrollBar::handle:vertical { background: #888888; min-height: 24px; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: #000000; }
+        """)
+        layout = QVBoxLayout(dialog)
+        browser = QTextBrowser(dialog)
+        browser.setObjectName('equation_browser')
+        browser.setHtml(EQUATIONS_HTML)
+        layout.addWidget(browser)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        return dialog
+
+    def show_equations(self):
+        dialog = self.create_equation_dialog()
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def show_about(self):
         QMessageBox.about(self, 'About',
@@ -233,6 +279,21 @@ def test():
         assert not w.rename_site(w.TAB_sites.indexOf(first))
     assert first.plotter.site_name == 'Seattle Site'
     print('PASS site rename: unique names, validation, preserved data, export filenames')
+    # Equation reference is available from Help and does not change the model.
+    dialog = w.create_equation_dialog()
+    browser = dialog.findChild(QTextBrowser, 'equation_browser')
+    assert browser is not None
+    for heading in ('Soil phase relations', 'Additional vertical stress',
+                    'OC/NC compression', 'Sublayer integration', 'Model limitations'):
+        assert heading in browser.toPlainText()
+    dialog.close()
+    dialog.deleteLater()
+    with patch.object(QDialog, 'exec', return_value=0) as show:
+        w.A_equation.trigger()
+        show.assert_called_once()
+    assert first.model is first_model and first.results is first_results
+    assert w.TAB_sites.count() == 2
+    print('PASS equation help: menu action, reference content, preserved site data')
     finish(app, w)
 
 
