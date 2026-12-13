@@ -13,6 +13,7 @@ class Plotter(QWidget):
         self.figure = Figure(figsize=(8, 6))
         self.canvas = FigureCanvasQTAgg(self.figure)
         self.model = self.profile = self.results = None
+        self.site_name = "Site 1"
         self.CB_view_mode = QComboBox()
         self.CB_view_mode.addItems(['2D', '3D'])
         self.PB_excel = QPushButton('Export Excel')
@@ -60,7 +61,7 @@ class Plotter(QWidget):
 
     def export_dialog(self, ext):
         path, _ = QFileDialog.getSaveFileName(
-            self, 'Export applied results', f'site_model.{ext}',
+            self, 'Export applied results', f'{self.site_name}.{ext}',
             f'{ext.upper()} files (*.{ext})')
         if not path:
             return
