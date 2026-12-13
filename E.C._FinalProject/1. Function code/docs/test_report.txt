@@ -1,0 +1,14 @@
+PASS soil_layer: phase relations, properties, atomic validation
+PASS building_load: area, pressure, surface, independent numerical integration (5 depths), symmetry, zero load
+PASS consolidation material: Cr only, Cr + Cc, threshold, zero load
+PASS site_model: hand calculations, water table inside/above/below stack, add/remove, stress identity
+PASS Homework 2 SI regression: 440.1886 mm (7 clay sublayers)
+PASS settlement_calculator: zero load, refinement, original Homework 2 regression
+PASS plot_data: axes, curves, layer bars, redraw, PNG and PDF signatures
+SKIP qt_test: PyQt6 not installed
+SKIP plotter: PyQt6 not installed
+SKIP input_widget: PyQt6 not installed
+SKIP main_widget: PyQt6 not installed
+SKIP application_window: PyQt6 not installed
+SKIP main: PyQt6 not installed
+SUMMARY: 6 modules passed, 0 failed, 6 skipped
