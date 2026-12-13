@@ -162,9 +162,10 @@ class ApplicationWindow(QMainWindow):
     def show_about(self):
         QMessageBox.about(self, 'About',
             'CESG 505 | Geotechnical Site Model\n'
+            'This module is created by Tsung-Yu Lin and Matthew Guo\n'
             'Independent site tabs (add/delete/rename); 2D/3D views; Excel, PNG and PDF export.\n'
             'Uniform rectangular surface load; centerline stress.\n'
-            'Final drained OC/NC consolidation (CESG 561 Homework 2).\n'
+            'Final drained OC/NC consolidation.\n'
             'Sand settlement is neglected in the default model (Cc = Cr = 0).\n'
             'Immediate and secondary settlement are not included.\n'
             'SI units. Educational prototype, not a design-certified tool.')
